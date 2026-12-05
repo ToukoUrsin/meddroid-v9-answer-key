@@ -15,6 +15,22 @@ DO_GEN = os.environ.get("DO_GEN", "1") == "1"
 W = "/kaggle/working"; TMP = "/kaggle/tmp"; os.makedirs(TMP, exist_ok=True); os.makedirs(W + "/bin", exist_ok=True)
 def log(*a):
     print(f"[{time.time()-T0:7.0f}s]", *a, flush=True)
+# ---------- (interactive runs) mirror /kaggle/working to a private HF repo every few minutes
+def _mirror_loop(prefix=os.environ.get("MIRROR_PREFIX", "")):
+    if not prefix or not os.environ.get("HF_TOKEN"): return
+    from huggingface_hub import HfApi
+    api = HfApi(token=os.environ["HF_TOKEN"])
+    def push(final=False):
+        try:
+            api.upload_folder(repo_id="Oiki123/meddroid-v9-work", repo_type="dataset", folder_path=W, path_in_repo=prefix,
+                              allow_patterns=None if final else ["*.json", "*.jsonl", "*.log", "*.txt"], commit_message="mirror")
+        except Exception as e: print("mirror failed", e, flush=True)
+    globals()["_mirror_push"] = push
+    def loop():
+        while True:
+            time.sleep(300); push()
+    threading.Thread(target=loop, daemon=True).start()
+_mirror_loop()
 def sh(cmd, **kw):
     log("$", cmd[:200]); return subprocess.run(cmd, shell=True, check=True, **kw)
 
@@ -38,7 +54,8 @@ else:
     sh("cd /kaggle/tmp && rm -rf llama.cpp && git clone -q --depth 1 https://github.com/ggml-org/llama.cpp")
     sh("cd /kaggle/tmp/llama.cpp && git rev-parse HEAD > /kaggle/working/bin/llama_cpp_commit.txt")
     cuda = "/usr/local/cuda/bin"; os.environ["PATH"] = cuda + ":" + os.environ["PATH"]
-    sh(f"cd /kaggle/tmp/llama.cpp && cmake -B build -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES={ARCH} -DBUILD_SHARED_LIBS=OFF -DLLAMA_CURL=OFF -DGGML_NATIVE=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF > /kaggle/tmp/cmake.log 2>&1 || (tail -50 /kaggle/tmp/cmake.log; false)")
+    libcuda = next((p for p in ["/usr/local/cuda/lib64/stubs/libcuda.so", "/usr/local/nvidia/lib64/libcuda.so", "/usr/lib/x86_64-linux-gnu/libcuda.so"] if os.path.exists(p)), "")
+    sh(f"cd /kaggle/tmp/llama.cpp && cmake -B build -DGGML_CUDA=ON -DCUDA_cuda_driver_LIBRARY={libcuda} -DCMAKE_CUDA_ARCHITECTURES={ARCH} -DBUILD_SHARED_LIBS=OFF -DLLAMA_CURL=OFF -DGGML_NATIVE=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF > /kaggle/tmp/cmake.log 2>&1 || (tail -50 /kaggle/tmp/cmake.log; false)")
     sh("cd /kaggle/tmp/llama.cpp && cmake --build build --config Release -j 4 --target llama-server > /kaggle/tmp/build.log 2>&1 || (tail -80 /kaggle/tmp/build.log; false)")
     shutil.copy("/kaggle/tmp/llama.cpp/build/bin/llama-server", SERVER)
 log("server built", os.path.getsize(SERVER))
@@ -210,3 +227,4 @@ if DO_GEN:
     log("gen done", n_done)
 for p in procs: p.terminate()
 log("DONE", round((time.time() - T0) / 60, 1), "min")
+if "_mirror_push" in globals(): _mirror_push(final=True)

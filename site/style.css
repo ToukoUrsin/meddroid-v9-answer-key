@@ -1,0 +1,32 @@
+:root{--bg:#f6f4ef;--ink:#15171a;--mute:#6b6f76;--line:#e3dfd6;--card:#fff;--acc:#1f5f4a;--warn:#a2402b;--bar:#dfe9e4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Inter Tight",Inter,system-ui,-apple-system,sans-serif}
+.top{display:flex;justify-content:space-between;align-items:center;padding:18px 24px;max-width:860px;margin:auto}
+.brand{font-weight:650}.brand span{color:var(--mute);font-weight:400}nav a{color:var(--mute);margin-left:18px;text-decoration:none;font-size:14px}nav a:hover{color:var(--ink)}
+main{max-width:860px;margin:auto;padding:0 24px 80px}
+.hero{padding:28px 0 8px}.kicker{color:var(--mute);font-size:13px;letter-spacing:.04em;text-transform:uppercase;margin:0 0 8px}
+h1{font-size:28px;line-height:1.25;font-weight:600;margin:0 0 12px;max-width:44ch}
+.hx summary{cursor:pointer;color:var(--acc);font-size:14px}.hx p{color:#333;font-size:14px;max-width:70ch}
+.truth{font-size:14px;color:var(--mute)}.truth b{color:var(--ink)}
+.switch{display:inline-flex;background:#ebe7de;border-radius:999px;padding:4px;margin:18px 0 6px;position:sticky;top:8px;z-index:2}
+.switch button{border:0;background:none;padding:9px 18px;border-radius:999px;font:inherit;font-size:15px;cursor:pointer;color:var(--mute)}
+.switch button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:14px 0}
+h2{font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin:0 0 12px;font-weight:600}
+ol#diff{list-style:none;margin:0;padding:0}
+ol#diff li{padding:10px 0;border-top:1px solid var(--line)}ol#diff li:first-child{border-top:0}
+.row{display:flex;align-items:baseline;gap:10px}.nm{font-weight:600;flex:1}.code{font:13px "IBM Plex Mono",ui-monospace,monospace;color:var(--mute)}
+.pct{font-variant-numeric:tabular-nums;width:3.2em;text-align:right}
+.bar{height:6px;background:var(--bar);border-radius:3px;margin:6px 0}.bar i{display:block;height:100%;background:var(--acc);border-radius:3px}
+.hit .nm::after{content:"matches confirmed diagnosis";margin-left:8px;font-size:12px;font-weight:500;color:var(--acc);background:#e3efe9;padding:2px 8px;border-radius:999px}
+.wk{font-size:12px;color:var(--mute);border:1px solid var(--line);padding:1px 7px;border-radius:999px}
+.facts{font-size:13px;color:#444}.against{font-size:13px;color:var(--mute)}
+ul{margin:0;padding-left:18px}#flags li{color:var(--warn)}
+.qs li{margin:4px 0}table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}td{padding:7px 4px;border-top:1px solid var(--line);vertical-align:top}td.c{white-space:nowrap;color:var(--mute);font-variant-numeric:tabular-nums}
+.empty{color:var(--mute);font-style:italic}.bad{color:var(--warn);font-size:13px}
+.score{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:26px 0}
+.score div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}.score b{display:block;font-size:26px;font-weight:600}.score span{font-size:13px;color:var(--mute)}
+.score small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.how{font-size:15px;max-width:68ch}.foot{font-size:13px;color:var(--mute);margin-top:40px}
+.cases{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:#fff;border:1px solid var(--line);padding:6px;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.cases button{border:0;background:none;padding:6px 12px;border-radius:999px;font:inherit;font-size:13px;cursor:pointer;color:var(--mute)}.cases button.on{background:var(--ink);color:#fff}
+@media(max-width:600px){h1{font-size:22px}.score{grid-template-columns:1fr}nav a{margin-left:10px}.brand span{display:none}.card{padding:16px}}

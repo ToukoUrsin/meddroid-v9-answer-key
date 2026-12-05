@@ -29,6 +29,60 @@ def grounded(fact, case_norm, case_nums):
     hit = sum(1 for w in words if w in case_norm)
     return hit / len(words) >= 0.6
 
+def cite_by_text(x, facts, case_norm, case_nums):
+    """The model often cites a fact by its text instead of its id: map it to the matching fact, or add it as a new
+    fact when it is grounded in the case (same rule as every other fact)."""
+    n = norm(x)
+    if not n or re.fullmatch(r"f\d+", n):
+        return None
+    for f in facts:
+        fn = norm(f["text"])
+        if fn == n or (len(n) > 5 and (n in fn or fn in n)):
+            return f["id"]
+    t = re.sub(r"\s+", " ", x).strip()[:140]
+    if len(facts) >= 12 or LEAK.search(t) or me.echoed(t) or not grounded(t, case_norm, case_nums):
+        return None
+    nid = f"f{len(facts) + 1}"
+    facts.append({"id": nid, "text": t, "source": "History"})
+    return nid
+
+# ---- ICD-10 check against the official ICD-10-CM code table (CMS, public domain). Reviewers use WHO ICD-10 and accept an
+# ICD-10-CM code in the same WHO category, so a real ICD-10-CM code whose description fits the name is what we want.
+ICD_TABLE = {}
+GENERIC_W = set("acute chronic syndrome disease disorder primary secondary with without associated related induced type unspecified other site sites specified elsewhere classified condition".split())
+def load_icd(path):
+    for line in open(path, encoding="latin-1"):
+        code, desc = line[6:13].strip(), line[77:].strip()
+        if code:
+            ICD_TABLE[code] = desc.lower()
+def icd_words(s):
+    return {w for w in re.sub(r"[^a-z0-9 ]", " ", str(s).lower()).split() if len(w) > 3 and w not in GENERIC_W}
+def icd_status(name, code):
+    """'fits' (real code, description shares a word with the name), 'real' (real code or category), 'fake' (not in the table)."""
+    c = str(code or "").upper().replace(".", "").strip()
+    desc = ICD_TABLE.get(c) or ICD_TABLE.get(c[:3])
+    if desc is None:
+        return "fake"
+    descs = [ICD_TABLE.get(c, ""), ICD_TABLE.get(c[:3], "")]
+    return "fits" if any(icd_words(name) & icd_words(d) for d in descs) else "real"
+def best_icd(name):
+    """Best ICD-10-CM code for a diagnosis name by word overlap; None unless it covers most of the name's words."""
+    w = icd_words(name)
+    if not w or not ICD_TABLE:
+        return None
+    best, score = None, 0.0
+    for c, d in ICD_TABLE.items():
+        dw = icd_words(d)
+        hit = len(w & dw)
+        if not hit:
+            continue
+        s = hit / len(w) - 0.01 * len(dw - w)
+        if s > score:
+            best, score = c, s
+    if best and score >= 0.5:
+        return best if len(best) == 3 else best[:3] + "." + best[3:]
+    return None
+
 def clean_icd(c):
     c = str(c or "").strip().upper().replace(" ", "")
     if ICD.match(c):
@@ -59,8 +113,6 @@ def build_dx(rec, case_text):
         facts.append({"id": nid, "text": t, "source": src})
         if len(facts) >= 12:
             break
-    if len(facts) < 3:
-        return None, "few_grounded_facts"
     # differential
     diff, seen = [], set()
     for d in [d for d in (dx.get("differential") or []) if isinstance(d, dict) and d.get("name")]:
@@ -70,6 +122,14 @@ def build_dx(rec, case_text):
             continue
         seen.add(key)
         code = clean_icd(d.get("icd10"))
+        if ICD_TABLE:
+            st = icd_status(name, code) if code else "fake"
+            if st != "fits":
+                alt = best_icd(name)
+                if alt:
+                    code = alt
+                elif st == "fake":
+                    code = None
         if not code:
             return None, "bad_icd"
         against = re.sub(r"\s+", " ", str(d.get("against") or "")).strip()[:220]
@@ -77,13 +137,16 @@ def build_dx(rec, case_text):
             return None, "leak_against"
         fids = []
         for x in d.get("facts") or []:
-            nid = idmap.get(str(x))
+            nid = idmap.get(str(x)) or cite_by_text(str(x), facts, case_norm, case_nums)
             if nid and nid not in fids:
                 fids.append(nid)
         diff.append({"name": name, "icd10": code, "likelihood": me.clamp(d.get("likelihood") or 20, 1, 99), "facts": fids[:6], "against": against, "working": False})
     diff = diff[:5]
     if len(diff) < 3:
         return None, "few_dx"
+    used = {i for d in diff for i in d["facts"]}
+    if len(facts) < 3 or not used:
+        return None, "few_grounded_facts"
     truth = rec["truth"]
     r = me.word_match_rank(truth, [d["name"] for d in diff])
     if r == 0:
@@ -101,7 +164,9 @@ def build_dx(rec, case_text):
     for d, v in zip(diff, vals):
         d["likelihood"] = v
     flags = []
-    for x in dx.get("redFlags") or []:
+    rf = dx.get("redFlags") or []
+    rf = [rf] if isinstance(rf, str) else rf
+    for x in rf if isinstance(rf, list) else []:
         x = re.sub(r"\s+", " ", str(x)).strip()[:200]
         if not x or me.echoed(x) or LEAK.search(x) or re.fullmatch(r"(none|n/a|no red flags?)\.?", x, re.I):
             continue
@@ -136,8 +201,9 @@ def build_qt(rec, n_dx):
     qs = []
     for q in [q for q in (qt.get("questions") or []) if isinstance(q, dict) and q.get("text")]:
         text = re.sub(r"\s+", " ", str(q["text"])).strip()[:200]
-        if LEAK.search(text) or not text.endswith("?"):
+        if LEAK.search(text):
             continue
+        text = text if text.endswith("?") else text.rstrip(".") + "?"
         eff = {}
         for k in ("yes", "no"):
             m = (q.get("effects") or {}).get(k) or {}
@@ -148,17 +214,17 @@ def build_qt(rec, n_dx):
     tests = []
     for t in [t for t in (qt.get("tests") or []) if isinstance(t, dict) and t.get("name")]:
         c = t.get("costInr")
-        if not (isinstance(c, list) and len(c) == 2):
+        c = c if isinstance(c, list) and c else [c, c]
+        lo, hi = sorted([me.clamp(c[0], 0, 500000), me.clamp(c[-1], 0, 500000)])
+        if hi == 0:
             continue
-        lo, hi = sorted([me.clamp(c[0], 0, 500000), me.clamp(c[1], 0, 500000)])
-        if hi == 0 or t.get("value") not in ("high", "medium", "low", "depends"):
-            continue
+        val = t.get("value") if t.get("value") in ("high", "medium", "low", "depends") else "medium"
         why = re.sub(r"\s+", " ", str(t.get("why") or "")).strip()[:160]
         name = re.sub(r"\s+", " ", str(t["name"])).strip()[:80]
         if LEAK.search(why + " " + name) or not why:
             continue
-        tests.append({"name": name, "why": why, "costInr": [lo, hi], "value": t["value"]})
-    if len(qs) < 2 or len(tests) < 3:
+        tests.append({"name": name, "why": why, "costInr": [lo, hi], "value": val})
+    if len(qs) < 2 or len(tests) < 2:
         return None, "few_q_or_tests"
     return {"questions": qs[:3], "tests": tests[:6]}, "ok"
 
