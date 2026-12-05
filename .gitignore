@@ -1,0 +1,4 @@
+*.gguf
+*.safetensors
+outputs/
+__pycache__/

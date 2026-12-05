@@ -1,0 +1,19 @@
+{
+ "id": "toukoursin/meddroid-v9-taught-by-its-own-answer-key",
+ "title": "MedDroid-v9 taught by its own answer key",
+ "code_file": "train.ipynb",
+ "language": "python",
+ "kernel_type": "notebook",
+ "is_private": true,
+ "enable_gpu": true,
+ "enable_tpu": false,
+ "enable_internet": true,
+ "dataset_sources": [
+  "meddroid97/meddroid-v9-hackathon-data"
+ ],
+ "competition_sources": [],
+ "kernel_sources": [
+  "toukoursin/meddroid-v9-step1-teacher-targets"
+ ],
+ "model_sources": []
+}
