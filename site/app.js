@@ -1,7 +1,7 @@
 let D, ci = 0, mode = "ours", wdOn = false;
 const num = c => (c.label.match(/case (\d+) of/) || [])[1] || "?";
 function readHash() { const h = new URLSearchParams(location.hash.slice(1)); const k = D.cases.findIndex(c => num(c) === h.get("case")); if (k >= 0) ci = k; if (["base", "v2", "ours"].includes(h.get("model"))) mode = h.get("model"); wdOn = h.get("wd") === "1"; }
-function writeHash() { history.replaceState(null, "", `#case=${num(D.cases[ci])}&model=${mode}${wdOn ? "&wd=1" : ""}`); }
+function writeHash() { const h = `#case=${num(D.cases[ci])}&model=${mode}${wdOn ? "&wd=1" : ""}`; if (location.hash === h) return; if (location.hash) history.pushState(null, "", h); else history.replaceState(null, "", h); }
 const $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const words = s => new Set(String(s).toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(w => w.length > 3 && !D.generic.includes(w)));
 function render() {
@@ -34,7 +34,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   D = d;
   readHash();
   $("#cases").innerHTML = '<span>Case</span>' + D.cases.map(c => `<button aria-label="Starter test case ${num(c)}">${num(c)}</button>`).join("");
-  addEventListener("hashchange", () => { readHash(); render(); });
+  addEventListener("hashchange", () => { readHash(); render(); }); addEventListener("popstate", () => { readHash(); render(); });
   document.querySelectorAll(".cases button").forEach((b, i) => b.onclick = () => { ci = i; render(); scrollTo({top: 0, behavior: "smooth"}); });
   document.querySelectorAll(".switch button").forEach(b => b.onclick = () => { mode = b.dataset.m; render(); });
   document.querySelectorAll(".wdsw button").forEach(b => b.onclick = () => { wdOn = b.dataset.w === "1"; render(); });

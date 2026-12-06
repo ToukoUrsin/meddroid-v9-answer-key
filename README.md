@@ -5,6 +5,7 @@ A continued fine-tune of MedDroid-v9 (LoRA on MedGemma-4B-it) for the MedDroid S
 - Model: https://huggingface.co/Oiki123/meddroid-v9-answer-key (`meddroid-v9-answerkey.Q4_K_M.gguf`)
 - Notebook (train, blend, export, evaluate): https://www.kaggle.com/code/toukoursin/meddroid-v9-taught-by-its-own-answer-key
 - Step-1 notebook (teacher targets): https://www.kaggle.com/code/toukoursin/meddroid-v9-step1-teacher-targets-code
+- CPU check notebook, run by Kaggle with no GPU (rebuilds the targets, matches the blend to the published adapter, recomputes every number, runs the starter harness on CPU): https://www.kaggle.com/code/toukoursin/meddroid-v9-answer-key-cpu-check
 - Side-by-side viewer of the 20 starter cases: https://hk-meddroid-v9-hackathon.fly.dev
 - Video: https://youtu.be/7efIt1_VFmU
 
@@ -49,6 +50,7 @@ Final vs MedDroid-v9 top-1: 11 cases gained, 3 lost (exact McNemar p = 0.06).
 
 1. Run the step-1 notebook on a free Kaggle T4 x2 (writes `targets_raw.jsonl`: teacher answers keyed by PMCID, no case text). Or skip it: its outputs from the real run are public in the Hugging Face dataset above (`k1/`), and step 2 downloads them when they are not attached.
 2. Run the main notebook with the hackathon dataset attached (T4 x2, internet on). It rebuilds the targets from the raw data, trains, blends, exports and evaluates. The saved outputs in the published notebook come from interactive Kaggle GPU sessions of the same code (sections 1–5) and script runs (section 6).
+3. No GPU: the CPU check notebook (`kernels/k4-check`, https://www.kaggle.com/code/toukoursin/meddroid-v9-answer-key-cpu-check) runs top to bottom on a Kaggle CPU. It rebuilds the 1,458 training examples and checks that no test or validation case is in them, rebuilds the blend and compares it tensor by tensor with `lora-final/` (largest difference 0.0), recomputes the results table from the raw outputs with the official `validate()` and `word_match_rank()`, and runs the GGUF through the unchanged `meddroid_eval.V9` on the starter's 20 cases.
 
 `meddroid_eval.py` comes from the hackathon dataset (`meddroid97/meddroid-v9-hackathon-data`) and is not included here. `kernels/k2-train` and `kernels/k3-mix` hold the scripts used to run the same code in interactive Kaggle sessions. `site/` is the case viewer.
 
