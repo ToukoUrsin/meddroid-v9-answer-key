@@ -49,12 +49,18 @@ def cite_by_text(x, facts, case_norm, case_nums):
 # ---- ICD-10 check against the official ICD-10-CM code table (CMS, public domain). Reviewers use WHO ICD-10 and accept an
 # ICD-10-CM code in the same WHO category, so a real ICD-10-CM code whose description fits the name is what we want.
 ICD_TABLE = {}
+ICD_W = {}      # code -> description words
+ICD_INDEX = {}  # word -> codes whose description has it
 GENERIC_W = set("acute chronic syndrome disease disorder primary secondary with without associated related induced type unspecified other site sites specified elsewhere classified condition".split())
 def load_icd(path):
     for line in open(path, encoding="latin-1"):
         code, desc = line[6:13].strip(), line[77:].strip()
         if code:
             ICD_TABLE[code] = desc.lower()
+    for c, d in ICD_TABLE.items():
+        ICD_W[c] = icd_words(d)
+        for w in ICD_W[c]:
+            ICD_INDEX.setdefault(w, []).append(c)
 def icd_words(s):
     return {w for w in re.sub(r"[^a-z0-9 ]", " ", str(s).lower()).split() if len(w) > 3 and w not in GENERIC_W}
 def icd_status(name, code):
@@ -65,14 +71,23 @@ def icd_status(name, code):
         return "fake"
     descs = [ICD_TABLE.get(c, ""), ICD_TABLE.get(c[:3], "")]
     return "fits" if any(icd_words(name) & icd_words(d) for d in descs) else "real"
+_BEST = {}
 def best_icd(name):
+    k = str(name).lower()
+    if k not in _BEST:
+        _BEST[k] = _best_icd(name)
+    return _BEST[k]
+def _best_icd(name):
     """Best ICD-10-CM code for a diagnosis name by word overlap; None unless it covers most of the name's words."""
     w = icd_words(name)
     if not w or not ICD_TABLE:
         return None
     best, score = None, 0.0
-    for c, d in ICD_TABLE.items():
-        dw = icd_words(d)
+    cands = set()
+    for x in w:
+        cands.update(ICD_INDEX.get(x, ()))
+    for c in sorted(cands):
+        dw = ICD_W[c]
         hit = len(w & dw)
         if not hit:
             continue
@@ -114,13 +129,18 @@ def build_dx(rec, case_text):
         if len(facts) >= 12:
             break
     # differential
-    diff, seen = [], set()
+    diff, seen, seen_w = [], set(), []
     for d in [d for d in (dx.get("differential") or []) if isinstance(d, dict) and d.get("name")]:
         name = re.sub(r"\s+", " ", str(d["name"])).strip()[:120]
         key = norm(name)
         if key in seen or LEAK.search(name):
             continue
-        seen.add(key)
+        # drop variants of a diagnosis already listed ("Myocarditis" after "Eosinophilic myocarditis"): a differential
+        # should hold different diseases, and variants teach the model to repeat itself
+        w = {x for x in key.split() if len(x) > 3 and x not in STOP and x not in GENERIC_W}
+        if w and any(w <= v or v <= w for v in seen_w if v):
+            continue
+        seen.add(key); seen_w.append(w)
         code = clean_icd(d.get("icd10"))
         if ICD_TABLE:
             st = icd_status(name, code) if code else "fake"

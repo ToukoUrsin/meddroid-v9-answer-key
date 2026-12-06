@@ -9,8 +9,8 @@ function render() {
   if (!o) { $("#diff").innerHTML = '<li class="empty">No usable answer.</li>'; return; }
   const facts = Object.fromEntries((o.facts || []).map(f => [f.id, f.text])), tw = words(c.truth);
   let hitDone = false;
-  $("#diff").innerHTML = o.differential.map(d => {
-    const hit = !hitDone && [...words(d.name)].some(w => tw.has(w)); if (hit) hitDone = true;
+  $("#diff").innerHTML = o.differential.map((d, i) => {
+    const hit = o.rank != null ? i === o.rank - 1 : (!hitDone && [...words(d.name)].some(w => tw.has(w))); if (hit) hitDone = true;
     const fl = (d.facts || []).map(f => facts[f] || f).slice(0, 4);
     return `<li class="${hit ? "hit" : ""}"><div class="row"><span class="nm">${esc(d.name)}</span>${d.working ? '<span class="wk">working dx</span>' : ""}<span class="code">${esc(d.icd10 || "no code")}</span><span class="pct">${d.likelihood}%</span></div>
       <div class="bar"><i style="width:${Math.min(100, d.likelihood)}%"></i></div>
