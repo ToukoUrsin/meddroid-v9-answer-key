@@ -2,3 +2,4 @@
 *.safetensors
 outputs/
 __pycache__/
+src/meddroid_eval.py
