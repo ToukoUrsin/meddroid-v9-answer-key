@@ -6,7 +6,7 @@ A continued fine-tune of MedDroid-v9 (LoRA on MedGemma-4B-it) for the MedDroid S
 - Notebook (train, blend, export, evaluate): https://www.kaggle.com/code/toukoursin/meddroid-v9-taught-by-its-own-answer-key
 - Step-1 notebook (teacher targets): https://www.kaggle.com/code/toukoursin/meddroid-v9-step1-teacher-targets-code
 - Side-by-side viewer of the 20 starter cases: https://hk-meddroid-v9-hackathon.fly.dev
-- Video: VIDEO_URL
+- Video: https://youtu.be/7efIt1_VFmU
 
 ## How it works
 

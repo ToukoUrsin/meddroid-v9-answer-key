@@ -28,7 +28,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   document.querySelectorAll(".cases button").forEach((b, i) => b.onclick = () => { ci = i; render(); scrollTo({top: 0, behavior: "smooth"}); });
   document.querySelectorAll(".switch button").forEach(b => b.onclick = () => { mode = b.dataset.m; render(); });
   const n = D.numbers;
-  $("#score").innerHTML = n.cards.map(x => `<div><b>${esc(x.ours)}</b><span>${esc(x.label)} (MedDroid-v9: ${esc(x.base)})</span></div>`).join("") + `<small>${esc(n.note)}</small>`;
+  $("#score").innerHTML = n.cards.map(x => `<div${x.worse ? ' class="worse"' : ''}><b>${esc(x.ours)}</b><span>${esc(x.label)} (MedDroid-v9: ${esc(x.base)})</span></div>`).join("") + `<small>${esc(n.note)}</small>`;
   $("#howText").innerHTML = D.how; $("#nb").href = D.links.notebook; $("#hf").href = D.links.model;
   render();
 });
