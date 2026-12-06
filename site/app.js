@@ -1,11 +1,16 @@
 let D, ci = 0, mode = "ours";
+const num = c => (c.label.match(/case (\d+) of/) || [])[1] || "?";
+function readHash() { const h = new URLSearchParams(location.hash.slice(1)); const k = D.cases.findIndex(c => num(c) === h.get("case")); if (k >= 0) ci = k; if (["base", "v2", "ours"].includes(h.get("model"))) mode = h.get("model"); }
+function writeHash() { history.replaceState(null, "", `#case=${num(D.cases[ci])}&model=${mode}`); }
 const $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const words = s => new Set(String(s).toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(w => w.length > 3 && !D.generic.includes(w)));
 function render() {
   const c = D.cases[ci], o = c[mode];
   $("#caseMeta").textContent = c.label; $("#cc").textContent = c.cc; $("#hx").textContent = c.hx; $("#truth").textContent = c.truth;
-  document.querySelectorAll(".switch button").forEach(b => b.classList.toggle("on", b.dataset.m === mode));
-  document.querySelectorAll(".cases button").forEach((b, i) => b.classList.toggle("on", i === ci));
+  document.querySelectorAll(".switch button").forEach(b => { b.classList.toggle("on", b.dataset.m === mode); b.setAttribute("aria-selected", b.dataset.m === mode); });
+  $("#caseNote").textContent = c.note || ""; $("#caseNote").style.display = c.note ? "" : "none";
+  document.querySelectorAll(".cases button").forEach((b, i) => { b.classList.toggle("on", i === ci); b.setAttribute("aria-current", i === ci); });
+  writeHash();
   if (!o) { $("#diff").innerHTML = '<li class="empty">No usable answer.</li>'; return; }
   const facts = Object.fromEntries((o.facts || []).map(f => [f.id, f.text])), tw = words(c.truth);
   let hitDone = false;
@@ -16,7 +21,8 @@ function render() {
       <div class="bar"><i style="width:${Math.min(100, d.likelihood)}%"></i></div>
       ${fl.length ? `<div class="facts">For: ${fl.map(esc).join(" · ")}</div>` : ""}${d.against ? `<div class="against">Against: ${esc(d.against)}</div>` : ""}</li>`;
   }).join("") + (o.problems && o.problems.length ? `<li class="bad">Format problems the Second Opinion would hit: ${o.problems.length} (e.g. ${esc(o.problems[0])})</li>` : "");
-  $("#flags").innerHTML = (o.redFlags || []).length ? o.redFlags.map(f => `<li>${esc(f)}</li>`).join("") : '<li class="empty">None given.</li>';
+  const rf = o.redFlags || [];
+  $("#flags").innerHTML = !rf.length ? '<li class="empty">None given.</li>' : rf.every(f => String(f).length === 1) ? `<li class="empty">The model gave a plain string instead of a list, and the starter harness kept its first letters: ${rf.map(esc).join(", ")}.</li>` : rf.map(f => `<li>${esc(f)}</li>`).join("");
   $("#anchCard").style.display = c.wd ? "" : "none";
   $("#anch").innerHTML = o.anchoring ? `<b>${o.anchoring.supported ? "Supported" : "Not supported"}.</b> ${esc(o.anchoring.text)}` : '<span class="empty">No check given.</span>';
   $("#qs").innerHTML = (o.questions || []).map(q => `<li>${esc(q.text)}</li>`).join("") || '<li class="empty">None.</li>';
@@ -24,7 +30,9 @@ function render() {
 }
 fetch("data.json").then(r => r.json()).then(d => {
   D = d;
-  $("#cases").innerHTML = D.cases.map((c, i) => `<button>${esc(c.short)}</button>`).join("");
+  readHash();
+  $("#cases").innerHTML = '<span>Case</span>' + D.cases.map(c => `<button aria-label="Starter test case ${num(c)}">${num(c)}</button>`).join("");
+  addEventListener("hashchange", () => { readHash(); render(); });
   document.querySelectorAll(".cases button").forEach((b, i) => b.onclick = () => { ci = i; render(); scrollTo({top: 0, behavior: "smooth"}); });
   document.querySelectorAll(".switch button").forEach(b => b.onclick = () => { mode = b.dataset.m; render(); });
   const n = D.numbers;

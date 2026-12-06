@@ -14,7 +14,8 @@ TAG = os.environ.get("TAG", "base")
 DO_GEN = os.environ.get("DO_GEN", "1") == "1"
 if not shutil.which("nvidia-smi"):
     print("Step 1 needs a GPU (Kaggle T4 x2, internet on): it builds llama.cpp with CUDA and runs MedDroid-v9.")
-    print("The outputs of the real run are the public dataset toukoursin/meddroid-v9-step1-outputs, used by step 2.")
+    print("The outputs of the real run (5 Dec 2026, T4 x2) are public at https://huggingface.co/datasets/Oiki123/meddroid-v9-work (folder k1/).")
+    print("Step 2 downloads them from there when they are not attached.")
     sys.exit(0)
 W = "/kaggle/working"; TMP = "/kaggle/tmp"; os.makedirs(TMP, exist_ok=True); os.makedirs(W + "/bin", exist_ok=True)
 def log(*a):
