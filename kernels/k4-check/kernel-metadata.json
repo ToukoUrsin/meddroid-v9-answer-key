@@ -1,0 +1,17 @@
+{
+ "id": "toukoursin/meddroid-v9-answer-key-cpu-check",
+ "title": "MedDroid-v9 answer key CPU check",
+ "code_file": "check.ipynb",
+ "language": "python",
+ "kernel_type": "notebook",
+ "is_private": false,
+ "enable_gpu": false,
+ "enable_tpu": false,
+ "enable_internet": true,
+ "dataset_sources": [
+  "meddroid97/meddroid-v9-hackathon-data"
+ ],
+ "competition_sources": [],
+ "kernel_sources": [],
+ "model_sources": []
+}
