@@ -37,6 +37,7 @@ Final vs MedDroid-v9 top-1: 11 cases gained, 3 lost (exact McNemar p = 0.06).
 
 ## Limits
 
+- Starter's 20 cases through the unchanged `meddroid_eval.V9` (CPU check notebook): top-1 40% for both, top-5 40% vs 50% for MedDroid-v9; format problems 1 vs 8. It does not beat the quoted MedDroid-v9 baseline (40% / 55%).
 - Working diagnosis: it says "not supported" to 41% of correct doctors and 31% of wrong ones, so it does not tell them apart (verdict right 31% vs 33% for MedDroid-v9). It supports a correct working diagnosis much less often (30.6% vs 65.3%) and lists it in the differential less often (56% vs 65%).
 - Red flags: a real red flag (not a prompt echo) in only 13 of 200 answers (MedDroid-v9: 85).
 - 24 of 200 answers give no tests (MedDroid-v9: 0); 1 answer failed outright. The top diagnosis's ICD-10 code fits its name in only 15.6% (MedDroid-v9: 12.5%): codes are mostly real but often wrong for the diagnosis.
