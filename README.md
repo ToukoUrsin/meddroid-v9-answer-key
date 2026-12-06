@@ -36,8 +36,9 @@ Final vs MedDroid-v9 top-1: 11 cases gained, 3 lost (exact McNemar p = 0.06).
 
 ## Limits
 
-- It supports a correct working diagnosis much less often than MedDroid-v9 (30.6% vs 65.3%) and often leaves the doctor's working diagnosis out of the differential.
-- It gives red flags in only 20 of 200 answers (MedDroid-v9: 134).
+- Working diagnosis: it says "not supported" to 41% of correct doctors and 31% of wrong ones, so it does not tell them apart (verdict right 31% vs 33% for MedDroid-v9). It supports a correct working diagnosis much less often (30.6% vs 65.3%) and lists it in the differential less often (56% vs 65%).
+- Red flags: a real red flag (not a prompt echo) in only 13 of 200 answers (MedDroid-v9: 85).
+- 24 of 200 answers give no tests (MedDroid-v9: 0); 1 answer failed outright. The top diagnosis's ICD-10 code fits its name in only 15.6% (MedDroid-v9: 12.5%): codes are mostly real but often wrong for the diagnosis.
 - It gives its top diagnosis exactly 60% in 175 of 200 answers: a learned habit from the 75% cap, not calibration. It still says 80–90% in 7.
 - Repeated fact lists are fewer than in the student (40 vs 149) but more than MedDroid-v9 (27).
 - The blend was decided after seeing the student's results on the same 200 open test cases (one weight tried), so the small gains are optimistic. On the starter's 20 cases the final model (40% / 50% top-1 / top-5) does not beat the 40% / 55% the starter quotes for MedDroid-v9.

@@ -1,11 +1,12 @@
-let D, ci = 0, mode = "ours";
+let D, ci = 0, mode = "ours", wdOn = false;
 const num = c => (c.label.match(/case (\d+) of/) || [])[1] || "?";
-function readHash() { const h = new URLSearchParams(location.hash.slice(1)); const k = D.cases.findIndex(c => num(c) === h.get("case")); if (k >= 0) ci = k; if (["base", "v2", "ours"].includes(h.get("model"))) mode = h.get("model"); }
-function writeHash() { history.replaceState(null, "", `#case=${num(D.cases[ci])}&model=${mode}`); }
+function readHash() { const h = new URLSearchParams(location.hash.slice(1)); const k = D.cases.findIndex(c => num(c) === h.get("case")); if (k >= 0) ci = k; if (["base", "v2", "ours"].includes(h.get("model"))) mode = h.get("model"); wdOn = h.get("wd") === "1"; }
+function writeHash() { history.replaceState(null, "", `#case=${num(D.cases[ci])}&model=${mode}${wdOn ? "&wd=1" : ""}`); }
 const $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const words = s => new Set(String(s).toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(w => w.length > 3 && !D.generic.includes(w)));
 function render() {
-  const c = D.cases[ci], o = c[mode];
+  const c = D.cases[ci], w = wdOn && c.wdrun, o = w ? w[mode] : c[mode];
+  document.querySelectorAll(".wdsw button").forEach(b => { const on = (b.dataset.w === "1") === !!wdOn; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
   $("#caseMeta").textContent = c.label; $("#cc").textContent = c.cc; $("#hx").textContent = c.hx; $("#truth").textContent = c.truth;
   document.querySelectorAll(".switch button").forEach(b => { b.classList.toggle("on", b.dataset.m === mode); b.setAttribute("aria-selected", b.dataset.m === mode); });
   $("#caseNote").textContent = c.note || ""; $("#caseNote").style.display = c.note ? "" : "none";
@@ -23,7 +24,8 @@ function render() {
   }).join("") + (o.problems && o.problems.length ? `<li class="bad">Format problems the Second Opinion would hit: ${o.problems.length} (e.g. ${esc(o.problems[0])})</li>` : "");
   const rf = o.redFlags || [];
   $("#flags").innerHTML = !rf.length ? '<li class="empty">None given.</li>' : rf.every(f => String(f).length === 1) ? `<li class="empty">The model gave a plain string instead of a list, and the starter harness kept its first letters: ${rf.map(esc).join(", ")}.</li>` : rf.map(f => `<li>${esc(f)}</li>`).join("");
-  $("#anchCard").style.display = c.wd ? "" : "none";
+  $("#anchCard").style.display = w ? "" : "none";
+  if (w) $("#wdGiven").innerHTML = `Doctor's working diagnosis given: <b>${esc(w.wd)}</b> (${w.wd_is_truth ? "the confirmed diagnosis, so it should be supported" : "wrong, taken from MedDroid-v9's own alternatives, so it should be flagged"}).`;
   $("#anch").innerHTML = o.anchoring ? `<b>${o.anchoring.supported ? "Supported" : "Not supported"}.</b> ${esc(o.anchoring.text)}` : '<span class="empty">No check given.</span>';
   $("#qs").innerHTML = (o.questions || []).map(q => `<li>${esc(q.text)}</li>`).join("") || '<li class="empty">None.</li>';
   $("#tests").innerHTML = (o.tests || []).map(t => `<tr><td><b>${esc(t.name)}</b><br><span class="against">${esc(t.why)}</span></td><td class="c">₹${t.costInr[0].toLocaleString("en-IN")}–${t.costInr[1].toLocaleString("en-IN")}</td></tr>`).join("");
@@ -35,6 +37,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   addEventListener("hashchange", () => { readHash(); render(); });
   document.querySelectorAll(".cases button").forEach((b, i) => b.onclick = () => { ci = i; render(); scrollTo({top: 0, behavior: "smooth"}); });
   document.querySelectorAll(".switch button").forEach(b => b.onclick = () => { mode = b.dataset.m; render(); });
+  document.querySelectorAll(".wdsw button").forEach(b => b.onclick = () => { wdOn = b.dataset.w === "1"; render(); });
   const n = D.numbers;
   $("#score").innerHTML = n.cards.map(x => `<div${x.worse ? ' class="worse"' : ''}><b>${esc(x.ours)}</b><span>${esc(x.label)} (MedDroid-v9: ${esc(x.base)})</span></div>`).join("") + `<small>${esc(n.note)}</small>`;
   $("#howText").innerHTML = D.how; $("#nb").href = D.links.notebook; $("#hf").href = D.links.model;

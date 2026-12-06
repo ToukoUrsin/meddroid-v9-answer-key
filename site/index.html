@@ -20,9 +20,10 @@
     <button role="tab" data-m="v2">Student alone</button>
     <button role="tab" data-m="ours" class="on">Final model</button>
   </div>
+  <div class="wdsw" role="tablist" aria-label="Doctor's working diagnosis"><span>Doctor's working diagnosis:</span><button role="tab" data-w="0" class="on">not given</button><button role="tab" data-w="1">given</button></div>
   <section class="card" id="dx"><h2>Possible diagnoses</h2><ol id="diff"></ol></section>
   <section class="card" id="flagsCard"><h2>Red flags</h2><ul id="flags"></ul></section>
-  <section class="card" id="anchCard"><h2>Doctor's working diagnosis</h2><p id="anch"></p></section>
+  <section class="card" id="anchCard"><h2>Doctor's working diagnosis</h2><p class="note" id="wdGiven"></p><p id="anch"></p></section>
   <section class="card"><h2>Ask before you test</h2><ul id="qs" class="qs"></ul><table id="tests"></table></section>
   <section class="score" id="score"></section>
   <section class="how" id="how"><h2>How it was made</h2><div id="howText"></div></section>
